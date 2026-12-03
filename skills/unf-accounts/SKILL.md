@@ -19,7 +19,7 @@ A new UNF user typically needs several separate accounts and permissions. Each o
 | Study → unix group mapping (`gid`, `gid_name`) | https://github.com/UNFmontreal/bids_configs/blob/master/studies.json |
 | Account requests and support (users write here) | `support.unf@criugm.qc.ca` |
 | Automated booking sender (users must whitelist it) | `reservationunf@criugm.qc.ca` |
-| Policies, roles, card and data-access rules (internal) | "Politiques de l'UNF 2024" (UNF Drive, working draft) |
+| Internal rules: roles, training levels, cards and keys, data access | UNF policies, private repo `UNFmontreal/unf-policies` (working draft, staff only). Not copied here. |
 
 ## What each account gives
 
@@ -30,12 +30,12 @@ A new UNF user typically needs several separate accounts and permissions. Each o
 | **Lab unix group** | Read access to the lab's data under `/unf/dicoms/by_groups/<group>`, `/unf/bids/<group>` (BIDS conversion), `/unf/dicoms/by_groups_tar/<group>` (pre-2016) | Server account + the PI's agreement | IT admin |
 | **Slack** (`mic-unf.slack.com`) | Q&A and help between users and staff; staff channels such as `#unf-calendar`, `#unf-staff`, `#support-unf` | Request (users are "encouraged" to ask) | Slack admin |
 | **Access card** (smart card for the UNF doors) | Opens the main UNF entrance and the door from the waiting room to the preparation room | **MRI safety training completed**; **$20 deposit**; request to the MRI safety officer via `support.unf@criugm.qc.ca` | MRI safety officer |
-| **Keys to zone 3** (control room, MRI room, Siemens room) | Operating the scanner | **Level 2** MRI staff only | MRI safety officer |
+| **Keys** | Restricted zones | See the UNF policies (private repo `UNFmontreal/unf-policies`, *Gestion des accès*) | MRI safety officer |
 
 ## Rules
 
 1. **Safety training first.** MRI safety training (level 1, ~1 h, free, about once a month) is mandatory for anyone who will enter the UNF: researchers, students, postdocs, RAs, operators, technical staff. No access card before it is done. The participant-style screening form is part of the training. MRI staff screening is reviewed every year.
-2. **Data is per lab.** Lab members can see all of their lab's data but must only touch the studies they're involved in. Anyone who notices access to another lab's data must report it urgently to the UNF admin address listed in the UNF policies.
+2. **Data is per lab.** Lab members can see all of their lab's data but must only touch the studies they're involved in. Anyone who notices access to another lab's data must report it right away, following the UNF policies (private repo `UNFmontreal/unf-policies`, Annexe A).
 3. **Credentials are individual.** Logins and door codes must never be shared. Accounts can be **individual or team** accounts (website). Prefer individual accounts so they can be revoked one person at a time.
 4. **New study → new group mapping.** A study's session names and unix group must be in `studies.json` (see the calendar-booking skill), and the group must exist on the servers.
 5. Never put passwords in email threads, Slack, GitHub or this repo.
@@ -73,7 +73,7 @@ Only with the agreement of that study's PI. Add the user to the relevant unix gr
 - [ ] Slack invite
 - [ ] Access card (after training + deposit)
 - [ ] Study registered in `studies.json` if it's a new study (ethics number required)
-- [ ] For staff/operators only: level 2 training, keys, staff Slack channels, `support.unf` mailbox access
+- [ ] For staff/operators only: operator training and keys (per the UNF policies (private repo `UNFmontreal/unf-policies`)), staff Slack channels, `support.unf` mailbox access
 
 ### Offboarding checklist (person leaves the lab / UNF)
 
@@ -86,7 +86,7 @@ Only with the agreement of that study's PI. Add the user to the relevant unix gr
 
 ## Open questions (to confirm with Basile)
 
-- [ ] The 2024 policy draft (not yet published) proposes: a refresher for level 2 operators who haven't scanned in > 6 months, and revoking cards after > 6 months without an active study. Are these adopted? If so, add them to the rules plus a periodic cleanup task.
+- [ ] Refresher training and card-revocation rules are in the UNF policies (private, not yet approved). Once approved, add a periodic cleanup task here that points to them.
 - [ ] Where are user accounts managed today (an LDAP directory was used historically; is it still the case)? Exact commands/tooling to create a user, create a group, add to a group, lock an account.
 - [ ] How are initial passwords delivered, and can users reset their own?
 - [ ] Is the server account still created in person, or remotely now?
@@ -94,7 +94,7 @@ Only with the agreement of that study's PI. Add the user to the relevant unix gr
 - [ ] Who are the Slack workspace admins? Is there a policy on external guests and on deactivating users who left?
 - [ ] Which mailing lists exist (users, operators, staff), who manages them, and how are people added/removed? The sources don't mention any.
 - [ ] Access card: who programs the cards (UNF safety officer, CRIUGM or IUGM security?), how is the $20 deposit collected/refunded, and is there a list of active cards?
-- [ ] Where is the list of trained staff (required by the policy) and the staff screening forms kept?
+- [ ] Where is the list of trained staff (see the UNF policies, *Rôles et formation*) and the staff screening forms kept?
 - [ ] Is there a disk quota per user/lab, and what happens to a lab's data when the PI leaves?
 - [ ] Team accounts: still allowed, and how are they revoked when a member leaves?
 - [ ] Which is the correct support address: `support.unf@criugm.qc.ca` (website) or `supportunf@criugm.qc.ca` (seen in emails)? Who has access to the mailbox?
@@ -102,4 +102,4 @@ Only with the agreement of that study's PI. Add the user to the relevant unix gr
 
 ## Sources
 
-UNF website (`UNFmontreal/unf-montreal.ca`: `welcome/account.md`, `welcome/safety_guidelines.md`, `course/safety_training.md`, `your_study/visit.md`, `facility/MRI.md`, `your_data/download_data.md`, `welcome/_index.md`), older docs (`UNFmontreal/unfdoc`: `01-arrive/1.2-accounts.md`, `05-data/5.1-servers.md`, `5.3-servers.md`), `UNFmontreal/bids_configs` `studies.json`, `UNFmontreal/unf_support` README and issue #3, "Politiques de l'UNF 2024" and "IT_management" (UNF Drive), support email threads (account requests).
+UNF website (`UNFmontreal/unf-montreal.ca`: `welcome/account.md`, `welcome/safety_guidelines.md`, `course/safety_training.md`, `your_study/visit.md`, `facility/MRI.md`, `your_data/download_data.md`, `welcome/_index.md`), older docs (`UNFmontreal/unfdoc`: `01-arrive/1.2-accounts.md`, `05-data/5.1-servers.md`, `5.3-servers.md`), `UNFmontreal/bids_configs` `studies.json`, `UNFmontreal/unf_support` README and issue #3, "IT_management" (UNF Drive); internal rules are referenced in, not copied from, `UNFmontreal/unf-policies` (private), support email threads (account requests).
