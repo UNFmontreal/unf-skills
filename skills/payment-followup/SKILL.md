@@ -17,7 +17,9 @@ This skill lets an agent do the bookkeeping and drafting. **A human always revie
 | Invoice PDFs | UNF Drive, `FACTURES/<fiscal year>/<YYYY-MM>/` (one PDF per study, named `IRM<fy>-<id>_<PI>_<study>_<month>.pdf`) |
 | Past late-payment lists | UNF Drive, `FACTURES/Statement (impayés)/` (one ad-hoc sheet or statement per PI) |
 | **Payment register** | Google Sheet "Registre des factures et paiements UNF" in the UNF Drive `FACTURES/` folder (admin team only). Tabs: Registre, Soldes par PI, Mode d'emploi. Created Dec 2026, see "Set up the register" for how it was seeded. |
-| Payment confirmations | CRIUGM finance office (they receive the cheques and deposits and can say what came in) and replies from PIs or their finance contacts |
+| Coordinator's billing sheet | Google Sheet "UNF Facturation_heures_scanning" in the "Facturation et budget" Drive folder. One tab per fiscal year, one row per invoice, plus a summary tab. This is the historical source of truth for what was billed and paid (see "Reading the coordinator's billing sheet"). |
+| Payment confirmations | The finance office's monthly **activity report (general ledger) for the UNF revenue account**: a PDF listing every deposit with the invoice number in the reference (`RÉF: IRM2026-1083`). The coordinator requests it from the finance office about 10 days after each accounting period ends and files it in a "rapport d'activités" folder under "Facturation et budget". Also: replies from PIs or their finance contacts. |
+| Invoice recipients | Google Sheet "Recipients-invoicing" in "Facturation et budget": PI, study, ethics number, and the email addresses each invoice goes to. Use it to fill `to` and `cc`. |
 | Sending mailbox | UNF admin mailbox (address in the internal UNF policies). Reminders go out from there, never from a personal address. |
 | Payment terms | Printed on every invoice: due in 30 days, reminder the next month, booking rights suspended after 60 days (see monthly-billing) |
 
@@ -50,16 +52,33 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 ### Set up the register (one-time)
 
 1. List every invoice from the billing DB (`scripts/query_db.py`, or `SELECT * FROM BILLINGS`) or from the PDFs in `FACTURES/`, reading the amount after agreement from each PDF. One row each, `status=unverified`. When a corrected PDF exists, keep one row with the corrected amount.
-2. Set `open` or `paid` from what the reminder emails and late-payment sheets already show. Mark as `paid` everything the finance office confirms as received. Ask them for a list of payments received per invoice number for the current and previous fiscal year.
+2. Set `paid`, `open` or `nothing_due` from the coordinator's billing sheet (see below). Then check what the reminder emails and late-payment sheets show.
 3. Fold in the old per-PI sheets from `Statement (impayés)/` and the coordinator's own tracking, so no history is lost.
 4. Anything still `open` older than 90 days goes to the coordinator for a sanity check before any reminder goes out. Old invoices are often paid but never recorded.
+
+### Reading the coordinator's billing sheet
+
+Each fiscal-year tab (`2025-2026`, `2026-2027`, ...) has month blocks with a TOTAL row after each. Useful columns:
+
+| Column | Meaning | Register |
+|---|---|---|
+| No. Facture | `25-903` in older tabs, `2026-1046` in newer ones | `invoice` = `IRM2025-903` / `IRM2026-1046` (the prefix is the fiscal year's start) |
+| Montant Facturé | Gross amount on the invoice | `notes` if it differs from what is payable |
+| Compte UNF | Amount that must reach the UNF revenue account | `amount` |
+| Dévelop/Entente | Part covered by an agreement, a membership flat fee or development time; nothing to collect | |
+| Paiement reçu le | Date the payment showed up | `paid_date` |
+| No. chèque / notes | "Écritures" (internal transfer), "Entente", "Forfait membre", "courriel le ..." (a reminder was sent) | `payment_ref`, `reminders` |
+
+Mapping: `Compte UNF` = 0 means `nothing_due`. A date in "Paiement reçu le" means `paid`. No date means `open`. Watch for typos in dates (a year like 2027 or 2029 for a past payment) and flag them in `notes`; don't fix them silently.
+
+Colour code: green = paid, grey = agreement or zero-dollar invoice, red = late, reminder to send.
 
 ## Monthly routine
 
 Run this right after the month-end invoices are generated (first week of the month), so reminders can ride along with the new invoice.
 
 1. **Add the new invoices** to the register (`status=open`).
-2. **Record payments**: go through finance-office confirmations and replies since last month. For each, set `status`, `paid_date`, `paid_amount`, `payment_ref`. If you can't match a payment to an invoice number, put it in `notes` and ask the coordinator; do not guess.
+2. **Record payments**: read the latest activity report for the UNF revenue account (each deposit line carries `RÉF: IRM<fy>-<id>`), plus replies since last month. For each, set `status`, `paid_date`, `paid_amount`, `payment_ref`. If you can't match a payment to an invoice number, put it in `notes` and ask the coordinator; do not guess.
 3. **Compute aging** with `scripts/aging.py` on a CSV export of the register:
    ```bash
    python skills/payment-followup/scripts/aging.py register.csv --today 2026-12-07 --out drafts/
@@ -143,7 +162,8 @@ Use English when the PI writes in English.
 
 ## Open questions
 
-- Can the finance office send a monthly list of payments received, by invoice number? That would make step 2 automatic. Tracked in a GitHub issue.
+- The activity report has to be requested by hand every month. Can the finance office send it automatically, or drop it in a shared Drive folder? Then step 2 can run without the coordinator. Tracked in a GitHub issue.
+- While the coordinator is still here, her billing sheet and the register both exist. Decide which one is the source of truth (or merge them) before the handover.
 - Long term, should payment status also live in the UNF's own billing DB (a `PAYMENTS` table next to `BILLINGS`)? Either way, the UNF keeps its own internal copy of what was paid, not only the finance office's records.
 
 ## Handover
