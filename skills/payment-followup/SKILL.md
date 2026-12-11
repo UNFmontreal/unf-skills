@@ -34,6 +34,7 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 | `scan_month` | `2026-11` | |
 | `pi` | | As in the billing DB |
 | `study` | | Short study name |
+| `payer` | | Addressee printed on the invoice (institution, ATTN) |
 | `amount` | `1512.50` | Amount payable, no `$`. When a compensation credit is applied on the invoice, this is the amount left to pay, and the gross goes in `notes`. |
 | `to` | | PI email |
 | `cc` | | Finance contact(s) who actually pay (e.g. a hospital research institute, a department finance office) |
@@ -43,6 +44,7 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 | `payment_ref` | | Cheque, deposit or confirmation number |
 | `replaced_by` | | Corrected invoice number, if any |
 | `reminders` | `2026-11-02; 2026-12-07` | Dates a reminder listed this invoice |
+| `pdf` | | Link to the invoice PDF in `FACTURES/` |
 | `notes` | | Anything a human should know ("vendor set-up in progress at payer's university", "payer will pay all in one transfer") |
 
 ### Set up the register (one-time)
