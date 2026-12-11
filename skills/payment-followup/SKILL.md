@@ -16,7 +16,7 @@ This skill lets an agent do the bookkeeping and drafting. **A human always revie
 | Invoices issued (number, study, month) | `BILLINGS` table of the billing DB (`UNFmontreal/unf_billing`, private). It records invoices, **not payments**. |
 | Invoice PDFs | UNF Drive, `FACTURES/<fiscal year>/<YYYY-MM>/` (one PDF per study, named `IRM<fy>-<id>_<PI>_<study>_<month>.pdf`) |
 | Past late-payment lists | UNF Drive, `FACTURES/Statement (impayés)/` (one ad-hoc sheet or statement per PI) |
-| **Payment register** | **Does not exist as a shared file yet.** See "Set up the register" below. |
+| **Payment register** | Google Sheet "Registre des factures et paiements UNF" in the UNF Drive `FACTURES/` folder (admin team only). Tabs: Registre, Soldes par PI, Mode d'emploi. Created Dec 2026, see "Set up the register" for how it was seeded. |
 | Payment confirmations | CRIUGM finance office (they receive the cheques and deposits and can say what came in) and replies from PIs or their finance contacts |
 | Sending mailbox | UNF admin mailbox (address in the internal UNF policies). Reminders go out from there, never from a personal address. |
 | Payment terms | Printed on every invoice: due in 30 days, reminder the next month, booking rights suspended after 60 days (see monthly-billing) |
@@ -34,10 +34,10 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 | `scan_month` | `2026-11` | |
 | `pi` | | As in the billing DB |
 | `study` | | Short study name |
-| `amount` | `1512.50` | Number, no `$` |
+| `amount` | `1512.50` | Amount payable, no `$`. When a compensation credit is applied on the invoice, this is the amount left to pay, and the gross goes in `notes`. |
 | `to` | | PI email |
 | `cc` | | Finance contact(s) who actually pay (e.g. a hospital research institute, a department finance office) |
-| `status` | `open` | `open`, `paid`, `partial`, `cancelled` (replaced by a corrected invoice or set to zero), `disputed` |
+| `status` | `open` | `unverified` (status unknown, check with the finance office before any reminder), `open`, `paid`, `partial`, `cancelled` (replaced by a corrected invoice), `disputed`, `nothing_due` (amount is zero after an agreement, a flat fee or a compensation credit) |
 | `paid_date` | | When the finance office saw the money |
 | `paid_amount` | | |
 | `payment_ref` | | Cheque, deposit or confirmation number |
@@ -47,8 +47,8 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 
 ### Set up the register (one-time)
 
-1. Export all invoices from the billing DB (`scripts/query_db.py`, or `SELECT * FROM BILLINGS`) and the matching PDFs from `FACTURES/`. One row each, `status=open`.
-2. Mark as `paid` everything the finance office confirms as received. Ask them for a list of payments received per invoice number for the current and previous fiscal year.
+1. List every invoice from the billing DB (`scripts/query_db.py`, or `SELECT * FROM BILLINGS`) or from the PDFs in `FACTURES/`, reading the amount after agreement from each PDF. One row each, `status=unverified`. When a corrected PDF exists, keep one row with the corrected amount.
+2. Set `open` or `paid` from what the reminder emails and late-payment sheets already show. Mark as `paid` everything the finance office confirms as received. Ask them for a list of payments received per invoice number for the current and previous fiscal year.
 3. Fold in the old per-PI sheets from `Statement (impayés)/` and the coordinator's own tracking, so no history is lost.
 4. Anything still `open` older than 90 days goes to the coordinator for a sanity check before any reminder goes out. Old invoices are often paid but never recorded.
 
@@ -141,10 +141,12 @@ Use English when the PI writes in English.
 
 ## Open questions
 
-- Does the finance office keep a per-invoice record of payments that it can share monthly (CSV or report)? That would make step 2 automatic.
-- Should payment status move into the billing DB (a `PAYMENTS` table next to `BILLINGS`) instead of a sheet? Cleaner long-term, but the coordinator needs to be able to edit it.
-- Who replaces the coordinator for follow-up when she is away?
-- Should reminders be suspended in December/summer when finance offices are closed?
+- Can the finance office send a monthly list of payments received, by invoice number? That would make step 2 automatic. Tracked in a GitHub issue.
+- Long term, should payment status also live in the UNF's own billing DB (a `PAYMENTS` table next to `BILLINGS`)? Either way, the UNF keeps its own internal copy of what was paid, not only the finance office's records.
+
+## Handover
+
+The coordinator who does this today retires in March 2027. The goal is for an agent to run the monthly routine, with a UNF staff member reviewing and sending the drafts. Before then: seed and check the register with her, record the payer contacts she knows (column `cc`), and write down any arrangements per PI in `notes`.
 
 ## Sources
 

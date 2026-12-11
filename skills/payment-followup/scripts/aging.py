@@ -55,7 +55,8 @@ def main():
     per_pi = defaultdict(list)
     with open(args.register, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row.get("status", "open").strip() not in ("open", "partial"):
+            status = row.get("status", "open").strip()
+            if status not in ("open", "partial", "unverified"):
                 continue
             inv_date = dt.date.fromisoformat(row["invoice_date"].strip())
             amount = float(row["amount"])
@@ -65,7 +66,8 @@ def main():
             n_rem = len([r for r in row.get("reminders", "").split(";") if r.strip()])
             per_pi[row["pi"]].append(dict(row, _date=inv_date, _amount=amount,
                                           _days=days, _bucket=bucket(days),
-                                          _n_reminders=n_rem))
+                                          _n_reminders=n_rem,
+                                          _unverified=(status == "unverified")))
 
     order = ["escalate", "second reminder", "reminder", "not due"]
     for pi in sorted(per_pi):
@@ -77,10 +79,13 @@ def main():
         if any(r["_n_reminders"] >= 2 for r in overdue):
             worst = "escalate"
         total = sum(r["_amount"] for r in overdue)
-        print(f"\n{pi}: {len(overdue)} overdue, {fr_amount(total)} -> {worst.upper()}")
+        n_unv = sum(r["_unverified"] for r in overdue)
+        flag = f"  ({n_unv} UNVERIFIED: confirm with finance before sending)" if n_unv else ""
+        print(f"\n{pi}: {len(overdue)} overdue, {fr_amount(total)} -> {worst.upper()}{flag}")
         for r in overdue:
             print(f"  {r['invoice']:<14} {r['_date']}  {r['_days']:>4} d  "
                   f"{fr_amount(r['_amount']):>14}  reminders={r['_n_reminders']}"
+                  + ("  UNVERIFIED" if r["_unverified"] else "")
                   + (f"  [{r['notes']}]" if r.get("notes") else ""))
 
         if args.out:
@@ -90,6 +95,7 @@ def main():
                 f"Cc: {overdue[0].get('cc', '')}",
                 "Subject: Facturation UNF - Factures impayées",
                 f"Action: {worst}",
+                *([f"VERIFY FIRST: {n_unv} invoice(s) have unverified status"] if n_unv else []),
                 "",
                 "Bonjour,",
                 "",
