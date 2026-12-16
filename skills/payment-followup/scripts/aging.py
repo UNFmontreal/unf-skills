@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Aging report and reminder drafts for UNF MRI invoices.
 
-Reads a CSV export of the payment register (columns described in SKILL.md),
+Reads a CSV export of the payment register (columns described in SKILL.md;
+only open, partial and unverified invoices are considered),
 prints overdue invoices per PI and writes one draft email per PI.
 Drafts only: nothing is sent.
 
@@ -58,10 +59,15 @@ def main():
             status = row.get("status", "open").strip()
             if status not in ("open", "partial", "unverified"):
                 continue
-            inv_date = dt.date.fromisoformat(row["invoice_date"].strip())
-            amount = float(row["amount"])
+            if row.get("invoice_date", "").strip():
+                inv_date = dt.date.fromisoformat(row["invoice_date"].strip())
+            else:
+                # Imported history has no invoice date: count from the month after the scans.
+                y, m = (int(x) for x in row["scan_month"].strip().split("-")[:2])
+                inv_date = dt.date(y + m // 12, m % 12 + 1, 1)
+            amount = float(row["amount"].replace(",", "").replace("$", "").strip() or 0)
             if row.get("status") == "partial" and row.get("paid_amount"):
-                amount -= float(row["paid_amount"])
+                amount -= float(row["paid_amount"].replace(",", ""))
             days = (today - inv_date).days
             n_rem = len([r for r in row.get("reminders", "").split(";") if r.strip()])
             per_pi[row["pi"]].append(dict(row, _date=inv_date, _amount=amount,

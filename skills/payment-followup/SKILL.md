@@ -16,10 +16,10 @@ This skill lets an agent do the bookkeeping and drafting. **A human always revie
 | Invoices issued (number, study, month) | `BILLINGS` table of the billing DB (`UNFmontreal/unf_billing`, private). It records invoices, **not payments**. |
 | Invoice PDFs | UNF Drive, `FACTURES/<fiscal year>/<YYYY-MM>/` (one PDF per study, named `IRM<fy>-<id>_<PI>_<study>_<month>.pdf`) |
 | Past late-payment lists | UNF Drive, `FACTURES/Statement (impayés)/` (one ad-hoc sheet or statement per PI) |
-| **Payment register** | Google Sheet "Registre des factures et paiements UNF" in the UNF Drive `FACTURES/` folder (admin team only). Tabs: Registre, Soldes par PI, Mode d'emploi. Created Dec 2026, see "Set up the register" for how it was seeded. |
-| Coordinator's billing sheet | Google Sheet "UNF Facturation_heures_scanning" in the "Facturation et budget" Drive folder. One tab per fiscal year, one row per invoice, plus a summary tab. This is the historical source of truth for what was billed and paid (see "Reading the coordinator's billing sheet"). |
+| **Payment register** (single source of truth) | Google Sheet "Registre des factures et paiements UNF" in the UNF Drive `FACTURES/` folder (admin team only). Tabs: Registre (every invoice since fiscal year 2017-18), Soldes par PI, Totaux mensuels, Mode d'emploi. Since Dec 2026 it replaces the coordinator's billing sheet. |
+| Coordinator's billing sheet (archive) | Google Sheet "UNF Facturation_heures_scanning" in the "Facturation et budget" Drive folder. One tab per fiscal year. Imported into the register in Dec 2026; read-only once the coordinator has checked the import. Open it only to settle a doubt about an old row (see "Reading the coordinator's billing sheet"). |
 | Payment confirmations | The finance office's monthly **activity report (general ledger) for the UNF revenue account**: a PDF listing every deposit with the invoice number in the reference (`RÉF: IRM2026-1083`). The coordinator requests it from the finance office about 10 days after each accounting period ends and files it in a "rapport d'activités" folder under "Facturation et budget". Also: replies from PIs or their finance contacts. |
-| Invoice recipients | Google Sheet "Recipients-invoicing" in "Facturation et budget": PI, study, ethics number, and the email addresses each invoice goes to. Use it to fill `to` and `cc`. |
+| Invoice recipients | Google Sheet "Recipients-invoicing" in "Facturation et budget": PI, study, ethics number, and the email addresses each invoice goes to. It stays the master list of contacts. Match on the ethics number (ignore spaces, dashes and the CER/VN/MP prefix) to fill `to` and `cc`, and check it again before each reminder: contacts change. |
 | Sending mailbox | UNF admin mailbox (address in the internal UNF policies). Reminders go out from there, never from a personal address. |
 | Payment terms | Printed on every invoice: due in 30 days, reminder the next month, booking rights suspended after 60 days (see monthly-billing) |
 
@@ -32,15 +32,16 @@ One row per invoice. A Google Sheet in the UNF admin Drive, shared only with the
 | Column | Example | Notes |
 |---|---|---|
 | `invoice` | `IRM2026-1130` | Primary key. Same as the billing DB. |
-| `invoice_date` | `2026-12-01` | ISO date. Due date = invoice date + 30 days. |
+| `invoice_date` | `2026-12-01` | ISO date. Due date = invoice date + 30 days. Blank for imported history: aging then counts from the first day of the month after `scan_month`. |
 | `scan_month` | `2026-11` | |
 | `pi` | | As in the billing DB |
 | `study` | | Short study name |
+| `ethics` | `CER VN 18-19-22` | Ethics number of the project. Join key with the billing DB and Recipients-invoicing. |
 | `payer` | | Addressee printed on the invoice (institution, ATTN) |
-| `amount` | `1512.50` | Amount payable, no `$`. When a compensation credit is applied on the invoice, this is the amount left to pay, and the gross goes in `notes`. |
+| `amount` | `1512.50` | Amount payable to the UNF account, no `$` (the part covered by an agreement or development time is excluded). When a compensation credit is applied on the invoice, this is the amount left to pay, and the gross goes in `notes`. |
 | `to` | | PI email |
 | `cc` | | Finance contact(s) who actually pay (e.g. a hospital research institute, a department finance office) |
-| `status` | `open` | `unverified` (status unknown, check with the finance office before any reminder), `open`, `paid`, `partial`, `cancelled` (replaced by a corrected invoice), `disputed`, `nothing_due` (amount is zero after an agreement, a flat fee or a compensation credit) |
+| `status` | `open` | `unverified` (status unknown, check with the finance office before any reminder), `open`, `paid`, `partial`, `cancelled` (replaced by a corrected invoice), `disputed`, `nothing_due` (amount is zero after an agreement, a flat fee or a compensation credit), `written_off` (follow-up abandoned, too old to collect; decided by the coordinator or the Scientific Director) |
 | `paid_date` | | When the finance office saw the money |
 | `paid_amount` | | |
 | `payment_ref` | | Cheque, deposit or confirmation number |
@@ -71,13 +72,15 @@ Each fiscal-year tab (`2025-2026`, `2026-2027`, ...) has month blocks with a TOT
 
 Mapping: `Compte UNF` = 0 means `nothing_due`. A date in "Paiement reçu le" means `paid`. No date means `open`. Watch for typos in dates (a year like 2027 or 2029 for a past payment) and flag them in `notes`; don't fix them silently.
 
-Colour code: green = paid, grey = agreement or zero-dollar invoice, red = late, reminder to send.
+Colour code: green = paid (even without a date), grey = agreement or zero-dollar invoice, red = late, reminder to send, purple = payment apparently never received, follow-up abandoned (`written_off`). The background colour carries information the cells don't: read it (`get_spreadsheet` with grid data) when a row has no date.
+
+The Dec 2026 import used exactly these rules. Rows whose status came only from a colour, and dates that look wrong, say so in `notes`. The two red rows left from 2023-24 are `unverified`: confirm with the coordinator before any reminder.
 
 ## Monthly routine
 
 Run this right after the month-end invoices are generated (first week of the month), so reminders can ride along with the new invoice.
 
-1. **Add the new invoices** to the register (`status=open`).
+1. **Add the new invoices** to the register (`status=open`, with `ethics`). Fill `to` and `cc` from Recipients-invoicing.
 2. **Record payments**: read the latest activity report for the UNF revenue account (each deposit line carries `RÉF: IRM<fy>-<id>`), plus replies since last month. For each, set `status`, `paid_date`, `paid_amount`, `payment_ref`. If you can't match a payment to an invoice number, put it in `notes` and ask the coordinator; do not guess.
 3. **Compute aging** with `scripts/aging.py` on a CSV export of the register:
    ```bash
@@ -163,7 +166,7 @@ Use English when the PI writes in English.
 ## Open questions
 
 - The activity report has to be requested by hand every month. Can the finance office send it automatically, or drop it in a shared Drive folder? Then step 2 can run without the coordinator. Tracked in a GitHub issue.
-- While the coordinator is still here, her billing sheet and the register both exist. Decide which one is the source of truth (or merge them) before the handover.
+- Decided Dec 2026: the register is the single source of truth, with history back to 2017-18. The coordinator checks the import; after that her sheet is archived read-only and new invoices and payments go only in the register. Recipients-invoicing stays separate as the contacts list.
 - Long term, should payment status also live in the UNF's own billing DB (a `PAYMENTS` table next to `BILLINGS`)? Either way, the UNF keeps its own internal copy of what was paid, not only the finance office's records.
 
 ## Handover
